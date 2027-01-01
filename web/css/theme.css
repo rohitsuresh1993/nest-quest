@@ -1,0 +1,119 @@
+/* =====================================================================
+   Nest Quest themes
+   Every color, font, radius and spacing lives here as a CSS variable.
+   Each person picks a theme in Settings; it is set as data-theme on <html>.
+   ===================================================================== */
+
+:root {
+  /* type */
+  --font: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fw-regular: 450;
+  --fw-medium: 600;
+  --fw-bold: 750;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.75rem;
+  --fs-xxl: 2.25rem;
+
+  /* shape and space */
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --sidebar-w: 76px;
+  --nav-h: 68px;
+  --maxw: 1180px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+/* ---------- Calm: light, minimal, cream with toned-down pastels ---------- */
+:root,
+[data-theme="calm"] {
+  color-scheme: light;
+  --bg: #f8f4ea;
+  --surface: #fffdf8;
+  --surface-2: #f1ece0;
+  --text: #1c1b18;
+  --text-muted: #77736a;
+  --line: #e8e1d2;
+  --nav-bg: #161616;
+  --nav-fg: #c9c5bb;
+  --nav-active-bg: #f3b6d3;
+  --nav-active-fg: #161616;
+
+  --btn-bg: #161616;
+  --btn-fg: #ffffff;
+  --btn-2-bg: #ece6d8;
+  --btn-2-fg: #1c1b18;
+  --focus: #5b74c4;
+
+  /* category hues: soft fill, strong accent (pills, rings), text on fill */
+  --olive: #c6cd98;   --olive-strong: #75823d;
+  --pink: #f6c1da;    --pink-strong: #c2528c;
+  --butter: #f5e29a;  --butter-strong: #a88a16;
+  --blue: #c6d2f3;    --blue-strong: #5470c0;
+  --on-card: #1c1b18;
+  --on-card-muted: rgba(28, 27, 24, .62);
+
+  --track: #e9e3d5;
+  --card-border: transparent;
+  --card-glow: none;
+  --shadow: 0 1px 2px rgba(30, 25, 10, .05), 0 6px 18px rgba(30, 25, 10, .05);
+  --danger: #b4443c;
+  --success: #4f7d3a;
+}
+
+/* ---------- Neon: dark, same hues as gentle glows ---------- */
+[data-theme="neon"] {
+  color-scheme: dark;
+  --bg: #0c0e13;
+  --surface: #141821;
+  --surface-2: #1b202b;
+  --text: #eef0f6;
+  --text-muted: #8d93a5;
+  --line: #242a37;
+  --nav-bg: #07080b;
+  --nav-fg: #7e8496;
+  --nav-active-bg: #ff6fb5;
+  --nav-active-fg: #0c0e13;
+
+  --btn-bg: #eef0f6;
+  --btn-fg: #0c0e13;
+  --btn-2-bg: #232937;
+  --btn-2-fg: #eef0f6;
+  --focus: #8aa8ff;
+
+  --olive: #bff06a;   --olive-strong: #bff06a;
+  --pink: #ff6fb5;    --pink-strong: #ff6fb5;
+  --butter: #ffd95a;  --butter-strong: #ffd95a;
+  --blue: #86a6ff;    --blue-strong: #86a6ff;
+  --on-card: #eef0f6;
+  --on-card-muted: #9aa0b2;
+
+  --track: #252b38;
+  --card-border: transparent; /* cards get a hue border and glow below */
+  --card-glow: none;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .35);
+  --danger: #ff7a6e;
+  --success: #bff06a;
+}
+
+/* How a category card is filled, per theme. --c / --c-strong are set on each card. */
+[data-theme="calm"] .tcard,
+:root:not([data-theme]) .tcard { background: var(--c); }
+[data-theme="neon"] .tcard {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 60%),
+    var(--surface);
+  border-color: color-mix(in srgb, var(--c) 35%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 12%, transparent),
+              0 8px 28px -10px color-mix(in srgb, var(--c) 50%, transparent);
+}
