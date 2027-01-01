@@ -6,7 +6,9 @@ import { buildBoard, peopleOn } from './board.js';
 // ---------- Shell ----------
 export function shell(route, content) {
   const link = (r, ic, label) =>
-    `<a href="#/${r}" aria-label="${label}" title="${label}" ${route === r ? 'aria-current="page"' : ''}>${ic}</a>`;
+    `<a href="#/${r}" aria-label="${label}" title="${label}" ${route === r ? 'aria-current="page"' : ''}>${ic}<span class="lbl">${label}</span></a>`;
+  const fab = route === 'today' || route === 'tasks'
+    ? `<a class="fab" href="#/task/new" aria-label="Add a task">${icon.plus}</a>` : '';
   return `<div class="shell">
     <nav class="nav" aria-label="Main">
       <div class="brand"><div class="brand-mark"></div></div>
@@ -17,6 +19,7 @@ export function shell(route, content) {
       ${link('settings', icon.settings, 'Settings')}
     </nav>
     <main class="main" id="main">${content}</main>
+    ${fab}
   </div>`;
 }
 
@@ -53,19 +56,17 @@ export function todayView(s) {
         <button data-act="view" data-v="cards" aria-pressed="${view === 'cards'}" aria-label="Cards">${icon.grid}</button>
         <button data-act="view" data-v="list" aria-pressed="${view === 'list'}" aria-label="List">${icon.list}</button>
       </div>
-      <a class="btn" href="#/task/new">${icon.plus}<span>Add</span></a>
+      <a class="btn add-top" href="#/task/new">${icon.plus}<span>Add</span></a>
     </div>
   </header>
   <div class="today-grid">
-    <div>${main}</div>
-    <aside class="today-side">
-      <section class="panel">
-        <h3>Your day</h3>
-        ${gauge(myPct, statusWord(myPct))}
-        <div class="people">${s.members.map((m) => personRow(s, m)).join('')}</div>
-      </section>
-      ${weekPanel(s)}
-    </aside>
+    <section class="panel day-panel area-day">
+      <h3>Your day</h3>
+      ${gauge(myPct, statusWord(myPct))}
+      <div class="people">${s.members.map((m) => personRow(s, m)).join('')}</div>
+    </section>
+    <div class="area-tasks">${main}</div>
+    <div class="area-week">${weekPanel(s)}</div>
   </div>`;
 }
 
@@ -175,7 +176,8 @@ function taskCard(i, s) {
 
 function taskRow(i, s) {
   const t = i.task;
-  return `<div class="lrow c-${esc(t.color)} ${i.complete ? 'done' : ''}">
+  const slotsRow = i.onIt && t.kind === 'recurring' && t.repeat !== 'per_week' && t.times_of_day?.length > 0;
+  return `<div class="lrow c-${esc(t.color)} ${i.complete ? 'done' : ''} ${slotsRow ? 'has-slots' : ''}">
     <span class="dot"></span>
     <div><div class="title">${esc(t.title)}</div><div class="sched">${esc(subline(i, s))}</div>${whoLine(i, s)}</div>
     <div class="ctrl">${control(i, s)}</div>
@@ -196,7 +198,7 @@ export function tasksView(s) {
           <span class="chev">${icon.chev}</span></div></a>`).join('')}</div>`).join('')
     : '<div class="panel empty">No tasks yet.</div>';
   return `<header class="top"><h1 class="greet">Tasks</h1>
-    <div class="top-actions"><a class="btn" href="#/task/new">${icon.plus}<span>Add</span></a></div></header>${body}`;
+    <div class="top-actions"><a class="btn add-top" href="#/task/new">${icon.plus}<span>Add</span></a></div></header>${body}`;
 }
 
 // ---------- Task editor ----------
