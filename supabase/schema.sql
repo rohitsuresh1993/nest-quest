@@ -519,9 +519,24 @@ create policy "rewards: update" on public.rewards
   for update to authenticated
   using (household_id = public.my_household()) with check (household_id = public.my_household());
 
--- Signed-out visitors get nothing.
+-- ---------- API access ---------------------------------------------------
+-- Explicit grants, so this works with "Grant API access to new tables
+-- automatically" turned off. Only signed-in people (the authenticated role)
+-- get access, and RLS above still limits them to their own household.
+-- Signed-out visitors (anon) get nothing; sign-in itself doesn't need table access.
 revoke all on all tables in schema public from anon;
 revoke execute on all functions in schema public from anon, public;
+
+grant usage on schema public to authenticated;
+grant select, update (name, time_zone, weekly_target_pct, current_reward)
+  on public.households to authenticated;
+grant select, update (display_name, progress_style, theme, view_mode)
+  on public.members to authenticated;
+grant select, insert, update, delete on public.tasks to authenticated;
+grant select, insert, delete on public.task_assignees to authenticated;
+grant select, insert, delete on public.checkins to authenticated;
+grant select, insert, update on public.rewards to authenticated;
+grant select on public.task_people, public.task_units to authenticated;
 grant execute on all functions in schema public to authenticated;
 
 -- ---------- Live sync ----------------------------------------------------
