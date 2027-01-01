@@ -81,3 +81,13 @@ export function greeting(hour) {
 export function debounce(fn, ms) {
   let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
+
+// Must match the task_category enum in supabase/schema.sql (colors live in css/theme.css).
+export const CATEGORIES = [
+  ['self_care', 'Self care'], ['health', 'Health'], ['fitness', 'Fitness'],
+  ['cleaning', 'Cleaning'], ['laundry', 'Laundry'], ['kitchen', 'Kitchen'],
+  ['plants', 'Plants'], ['errands', 'Errands'], ['other', 'Other'],
+];
+const CAT_LABEL = Object.fromEntries(CATEGORIES);
+export const catLabel = (c) => CAT_LABEL[c] || 'Other';
+export const catClass = (c) => `cat-${CAT_LABEL[c] ? c : 'other'}`;

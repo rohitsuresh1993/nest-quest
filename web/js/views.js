@@ -1,5 +1,5 @@
 // Screens. Each returns an HTML string; app.js wires up the actions.
-import { esc, prettyDate, prettyTime, scheduleLabel, greeting, localHour, DAY_SHORT } from './util.js';
+import { esc, prettyDate, prettyTime, scheduleLabel, greeting, localHour, DAY_SHORT, CATEGORIES, catLabel, catClass } from './util.js';
 import { icon, gauge, ring, avatar, score } from './components.js';
 import { buildBoard, peopleOn } from './board.js';
 
@@ -165,8 +165,8 @@ function subline(i, s) {
 
 function taskCard(i, s) {
   const t = i.task;
-  return `<article class="tcard c-${esc(t.color)} ${i.complete ? 'done' : ''} ${s.pop === t.id ? 'pop' : ''}">
-    <div class="row"><span class="cat">${esc(t.category)}</span>
+  return `<article class="tcard ${catClass(t.category)} ${i.complete ? 'done' : ''} ${s.pop === t.id ? 'pop' : ''}">
+    <div class="row"><span class="cat">${esc(catLabel(t.category))}</span>
       <a class="edit-link" href="#/task/${t.id}" aria-label="Edit ${esc(t.title)}">${icon.edit}</a></div>
     <div class="title">${esc(t.title)}</div>
     <div class="sched">${esc(subline(i, s))}</div>
@@ -177,7 +177,7 @@ function taskCard(i, s) {
 function taskRow(i, s) {
   const t = i.task;
   const slotsRow = i.onIt && t.kind === 'recurring' && t.repeat !== 'per_week' && t.times_of_day?.length > 0;
-  return `<div class="lrow c-${esc(t.color)} ${i.complete ? 'done' : ''} ${slotsRow ? 'has-slots' : ''}">
+  return `<div class="lrow ${catClass(t.category)} ${i.complete ? 'done' : ''} ${slotsRow ? 'has-slots' : ''}">
     <span class="dot"></span>
     <div><div class="title">${esc(t.title)}</div><div class="sched">${esc(subline(i, s))}</div>${whoLine(i, s)}</div>
     <div class="ctrl">${control(i, s)}</div>
@@ -188,9 +188,9 @@ function taskRow(i, s) {
 export function tasksView(s) {
   const byCat = {};
   for (const t of s.tasks) (byCat[t.category] ||= []).push(t);
-  const cats = Object.keys(byCat).sort();
-  const body = cats.length ? cats.map((c) => `<div class="group-title">${esc(c)}</div>
-    <div class="list">${byCat[c].map((t) => `<a class="lrow c-${esc(t.color)}" href="#/task/${t.id}">
+  const cats = CATEGORIES.map(([v]) => v).filter((c) => byCat[c]);
+  const body = cats.length ? cats.map((c) => `<div class="group-title">${esc(catLabel(c))}</div>
+    <div class="list">${byCat[c].map((t) => `<a class="lrow ${catClass(t.category)}" href="#/task/${t.id}">
         <span class="dot"></span>
         <div><div class="title">${esc(t.title)}</div>
           <div class="sched">${esc(scheduleLabel(t, s.today))} · ${t.mode === 'either' ? 'either of you' : 'each of you'} · +${t.points}</div></div>
@@ -205,7 +205,7 @@ export function tasksView(s) {
 export function editorView(s, task) {
   const isNew = !task;
   const t = task || {
-    title: '', category: 'Home', color: 'olive', points: 10, kind: 'recurring', mode: s.members.length > 1 ? 'either' : 'each',
+    title: '', category: 'other', points: 10, kind: 'recurring', mode: s.members.length > 1 ? 'either' : 'each',
     repeat: 'daily', days_of_week: [], times_of_day: [], times_per_day: 1, times_per_week: 1, due_date: null, notes: '',
   };
   const how = t.kind === 'one_off' ? 'daily'
@@ -215,7 +215,6 @@ export function editorView(s, task) {
     : eq(t.days_of_week, [0, 6]) ? 'weekends' : 'days';
   const timing = t.times_of_day?.length ? 'times' : t.times_per_day > 1 ? 'count' : 'once';
   const people = task ? peopleOn(s, task) : s.members.map((m) => m.user_id);
-  const cats = [...new Set(s.tasks.map((x) => x.category).concat(['Home', 'Chores', 'Self care', 'Health', 'Errands']))].sort();
   const dayBoxes = (name, sel) => `<div class="days">${DAY_SHORT.map((d, n) =>
     `<label><input type="checkbox" name="${name}" value="${n}" ${sel.includes(n) ? 'checked' : ''}><span>${d.slice(0, 2)}</span></label>`).join('')}</div>`;
   const times = t.times_of_day?.length ? t.times_of_day : ['08:00'];
@@ -227,11 +226,9 @@ export function editorView(s, task) {
     <label class="field"><span class="lbl">What</span>
       <input class="input" name="title" required maxlength="80" value="${esc(t.title)}" placeholder="e.g. Kitchen reset" autocomplete="off"></label>
 
-    <div class="field"><span class="lbl">Category and color</span>
-      <input class="input" name="category" list="cats" maxlength="24" value="${esc(t.category)}">
-      <datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
-      <div class="swatches" role="radiogroup" aria-label="Color">${['olive', 'pink', 'butter', 'blue'].map((c) =>
-        `<label class="c-${c}"><input type="radio" name="color" value="${c}" ${t.color === c ? 'checked' : ''} aria-label="${c}"><span></span></label>`).join('')}</div>
+    <div class="field" role="radiogroup" aria-label="Category"><span class="lbl">Category</span>
+      <div class="cat-pick">${CATEGORIES.map(([v, l]) =>
+        `<label class="${catClass(v)}"><input type="radio" name="category" value="${v}" ${t.category === v ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>
     </div>
 
     <div class="field"><span class="lbl">Type</span>
@@ -293,8 +290,7 @@ export function readEditor(form, s) {
   const all = (n) => f.getAll(n).map(Number);
   const task = {
     title: String(f.get('title') || '').trim(),
-    category: String(f.get('category') || '').trim() || 'Home',
-    color: f.get('color') || 'olive',
+    category: CATEGORIES.some(([v]) => v === f.get('category')) ? f.get('category') : 'other',
     points: Math.max(0, Math.min(100, Number(f.get('points') || 0))),
     kind: f.get('kind'),
     mode: f.get('mode') || 'each',
@@ -366,7 +362,7 @@ export function weekView(s) {
       </section>
       <section class="panel"><h3>Streaks</h3>
         ${streaks.length ? streaks.map((x) => `<div class="stat-row"><div>${esc(title(x.task_id)?.title || 'Removed task')} <span class="muted">· ${esc(name(x.user_id))}</span></div>
-          <div class="pts"><span class="streak c-${esc(title(x.task_id)?.color || 'olive')}">${icon.flame}</span> ${x.streak} ${x.period === 'week' ? 'weeks' : 'days'}</div></div>`).join('')
+          <div class="pts"><span class="streak ${catClass(title(x.task_id)?.category)}">${icon.flame}</span> ${x.streak} ${x.period === 'week' ? 'weeks' : 'days'}</div></div>`).join('')
           : '<p class="muted" style="margin:0">Finish a task a few days in a row to start a streak. From 3 days (or 2 weeks) each one earns a 5 point bonus.</p>'}
       </section>
       <section class="panel"><h3>Past weeks</h3>

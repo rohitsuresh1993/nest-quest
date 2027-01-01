@@ -5,6 +5,16 @@
 -- Derived (never stored): what's due, progress, points, streaks.
 -- =====================================================================
 
+-- ---------- Types -----------------------------------------------------
+
+-- Task categories. Each one has its own color in web/css/theme.css.
+-- To add one later:  alter type public.task_category add value 'pets';
+-- (then add its color and label in the app).
+create type public.task_category as enum (
+  'self_care', 'health', 'fitness', 'cleaning', 'laundry',
+  'kitchen', 'plants', 'errands', 'other'
+);
+
 -- ---------- Tables ----------------------------------------------------
 
 create table public.households (
@@ -39,8 +49,7 @@ create table public.tasks (
   household_id   uuid not null references public.households(id) on delete cascade,
   title          text not null check (length(title) between 1 and 80),
   notes          text check (length(notes) <= 500),
-  category       text not null default 'Home' check (length(category) between 1 and 24),
-  color          text not null default 'olive' check (color in ('olive','pink','butter','blue')),
+  category       public.task_category not null default 'other',
   points         int  not null default 10 check (points between 0 and 100),
   kind           text not null default 'recurring' check (kind in ('recurring','one_off')),
   mode           text not null default 'each' check (mode in ('each','either')),

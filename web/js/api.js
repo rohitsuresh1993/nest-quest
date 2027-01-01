@@ -69,7 +69,7 @@ export async function undoCheckin(id) {
   if (!rows?.length) throw new Error("That check-in can't be undone by you");
 }
 
-const TASK_FIELDS = ['title', 'notes', 'category', 'color', 'points', 'kind', 'mode', 'repeat',
+const TASK_FIELDS = ['title', 'notes', 'category', 'points', 'kind', 'mode', 'repeat',
   'days_of_week', 'times_of_day', 'times_per_day', 'times_per_week', 'due_date'];
 
 // assigneeIds: the people on the task. Everyone selected is stored as "no rows" (= everyone).

@@ -55,17 +55,23 @@
   --btn-2-fg: #1c1b18;
   --focus: #5b74c4;
 
-  /* category hues: soft fill, strong accent (pills, rings), text on fill */
-  --olive: #c6cd98;   --olive-strong: #75823d;
-  --pink: #f6c1da;    --pink-strong: #c2528c;
-  --butter: #f5e29a;  --butter-strong: #a88a16;
-  --blue: #c6d2f3;    --blue-strong: #5470c0;
+  /* Color families. Each has: base (rings, gauge, swatches), -strong (label chips,
+     list dots; white text on it passes WCAG AA), -fill (card background), -ink (card title).
+     Categories pick a family at the bottom of this file. */
+  --olive: #c6cd98;  --olive-strong: #5f6b2c;  --olive-fill: #dfe3c0;  --olive-ink: #1c1b18;
+  --pink: #f6c1da;   --pink-strong: #a83e74;   --pink-fill: #f8d7e6;   --pink-ink: #1c1b18;
+  --butter: #f5e29a; --butter-strong: #7a640a; --butter-fill: #f8ecbe; --butter-ink: #1c1b18;
+  --blue: #c6d2f3;   --blue-strong: #4560ab;   --blue-fill: #dce3f7;   --blue-ink: #1c1b18;
+  --lilac: #d9cdf3;  --lilac-strong: #6a4fb0;  --lilac-fill: #e6ddf7;  --lilac-ink: #1c1b18;
+  --coral: #f6bcb3;  --coral-strong: #a8463a;  --coral-fill: #f8d4cd;  --coral-ink: #1c1b18;
+  --mint: #bfe3d6;   --mint-strong: #2f7a63;   --mint-fill: #d6eee5;   --mint-ink: #1c1b18;
+  --peach: #f7d2ad;  --peach-strong: #94561a;  --peach-fill: #f9e1c9;  --peach-ink: #1c1b18;
+  --stone: #d8d3c8;  --stone-strong: #5e594f;  --stone-fill: #e6e2da;  --stone-ink: #1c1b18;
   --on-card: #1c1b18;
-  --on-card-muted: rgba(28, 27, 24, .62);
+  --on-card-muted: rgba(28, 27, 24, .66);
+  --card-edge: 0px;
 
   --track: #e9e3d5;
-  --card-border: transparent;
-  --card-glow: none;
   --shadow: 0 1px 2px rgba(30, 25, 10, .05), 0 6px 18px rgba(30, 25, 10, .05);
   --danger: #b4443c;
   --success: #4f7d3a;
@@ -91,29 +97,44 @@
   --btn-2-fg: #eef0f6;
   --focus: #8aa8ff;
 
-  --olive: #bff06a;   --olive-strong: #bff06a;
-  --pink: #ff6fb5;    --pink-strong: #ff6fb5;
-  --butter: #ffd95a;  --butter-strong: #ffd95a;
-  --blue: #86a6ff;    --blue-strong: #86a6ff;
-  --on-card: #eef0f6;
-  --on-card-muted: #9aa0b2;
+  /* Every card is the same dark slate; the category shows as soft neon text,
+     a left edge and a faint glow. Every ink is above 7:1 on the slate (WCAG AAA). */
+  --olive: #b5e87a;  --olive-strong: #b5e87a;  --olive-fill: var(--card-slate);  --olive-ink: #c4ef8f;
+  --pink: #ff8fc8;   --pink-strong: #ff8fc8;   --pink-fill: var(--card-slate);   --pink-ink: #ffa3d2;
+  --butter: #ffdc7a; --butter-strong: #ffdc7a; --butter-fill: var(--card-slate); --butter-ink: #ffe394;
+  --blue: #96b2ff;   --blue-strong: #96b2ff;   --blue-fill: var(--card-slate);   --blue-ink: #a9c0ff;
+  --lilac: #c3a3ff;  --lilac-strong: #c3a3ff;  --lilac-fill: var(--card-slate);  --lilac-ink: #d0b7ff;
+  --coral: #ff9a8a;  --coral-strong: #ff9a8a;  --coral-fill: var(--card-slate);  --coral-ink: #ffb0a3;
+  --mint: #7fe8c8;   --mint-strong: #7fe8c8;   --mint-fill: var(--card-slate);   --mint-ink: #98efd4;
+  --peach: #ffbd7f;  --peach-strong: #ffbd7f;  --peach-fill: var(--card-slate);  --peach-ink: #ffca96;
+  --stone: #b9bfcc;  --stone-strong: #b9bfcc;  --stone-fill: var(--card-slate);  --stone-ink: #cdd2dc;
+  --card-slate: #181d27;
+  --on-card: #e6e9f2;
+  --on-card-muted: #a0a6b8;
+  --card-edge: 3px;
 
-  --track: #252b38;
-  --card-border: transparent; /* cards get a hue border and glow below */
-  --card-glow: none;
+  --track: #262c39;
   --shadow: 0 8px 24px rgba(0, 0, 0, .35);
   --danger: #ff7a6e;
   --success: #bff06a;
 }
 
-/* How a category card is filled, per theme. --c / --c-strong are set on each card. */
-[data-theme="calm"] .tcard,
-:root:not([data-theme]) .tcard { background: var(--c); }
+/* Neon cards: slate, thin hue border, hue left edge, faint glow. */
 [data-theme="neon"] .tcard {
-  background:
-    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 60%),
-    var(--surface);
-  border-color: color-mix(in srgb, var(--c) 35%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 12%, transparent),
-              0 8px 28px -10px color-mix(in srgb, var(--c) 50%, transparent);
+  border-color: color-mix(in srgb, var(--c) 22%, transparent);
+  box-shadow: inset var(--card-edge) 0 0 var(--c),
+              0 10px 30px -18px color-mix(in srgb, var(--c) 70%, transparent);
 }
+
+/* ---------- Categories ----------
+   One line per value of the task_category enum in supabase/schema.sql.
+   Change a category's look by pointing it at another color family. */
+.cat-self_care { --c: var(--pink); --c-strong: var(--pink-strong); --c-fill: var(--pink-fill); --c-ink: var(--pink-ink); }
+.cat-health    { --c: var(--coral); --c-strong: var(--coral-strong); --c-fill: var(--coral-fill); --c-ink: var(--coral-ink); }
+.cat-fitness   { --c: var(--lilac); --c-strong: var(--lilac-strong); --c-fill: var(--lilac-fill); --c-ink: var(--lilac-ink); }
+.cat-cleaning  { --c: var(--blue); --c-strong: var(--blue-strong); --c-fill: var(--blue-fill); --c-ink: var(--blue-ink); }
+.cat-laundry   { --c: var(--mint); --c-strong: var(--mint-strong); --c-fill: var(--mint-fill); --c-ink: var(--mint-ink); }
+.cat-kitchen   { --c: var(--butter); --c-strong: var(--butter-strong); --c-fill: var(--butter-fill); --c-ink: var(--butter-ink); }
+.cat-plants    { --c: var(--olive); --c-strong: var(--olive-strong); --c-fill: var(--olive-fill); --c-ink: var(--olive-ink); }
+.cat-errands   { --c: var(--peach); --c-strong: var(--peach-strong); --c-fill: var(--peach-fill); --c-ink: var(--peach-ink); }
+.cat-other     { --c: var(--stone); --c-strong: var(--stone-strong); --c-fill: var(--stone-fill); --c-ink: var(--stone-ink); }

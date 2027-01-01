@@ -13,18 +13,18 @@ begin
   if hid is null then raise exception 'Run setup.sql first'; end if;
 
   insert into public.tasks
-    (household_id, title, category, color, points, kind, mode, repeat,
+    (household_id, title, category, points, kind, mode, repeat,
      days_of_week, times_of_day, times_per_day, times_per_week)
   values
-    (hid, 'Skincare',                     'Self care', 'pink',   5, 'recurring', 'each',   'daily',    '{}',    '{08:00,19:00}', 1, 1),
-    (hid, 'Drink water',                  'Health',    'blue',   1, 'recurring', 'each',   'daily',    '{}',    '{}',            8, 1),
-    (hid, 'Gym',                          'Health',    'blue',  20, 'recurring', 'each',   'per_week', '{}',    '{06:00}',       1, 3),
-    (hid, 'Bathroom clean',               'Chores',    'olive', 15, 'recurring', 'either', 'days',     '{1}',   '{}',            1, 1),
-    (hid, 'Room reset',                   'Chores',    'olive', 10, 'recurring', 'either', 'days',     '{2}',   '{}',            1, 1),
-    (hid, 'Laundry: wash and fold',       'Chores',    'olive', 15, 'recurring', 'either', 'days',     '{3}',   '{}',            1, 1),
-    (hid, 'Living room and foyer reset',  'Chores',    'olive', 10, 'recurring', 'either', 'days',     '{4}',   '{}',            1, 1),
-    (hid, 'Water plants',                 'Chores',    'olive',  5, 'recurring', 'either', 'days',     '{4}',   '{}',            1, 1),
-    (hid, 'Kitchen reset',                'Chores',    'olive', 10, 'recurring', 'either', 'days',     '{5}',   '{}',            1, 1),
-    (hid, 'Second bedroom and bathroom',  'Chores',    'olive', 15, 'recurring', 'either', 'per_week', '{0,6}', '{}',            1, 1),
-    (hid, 'Groceries and meal planning',  'Errands',   'butter',15, 'recurring', 'either', 'days',     '{0}',   '{}',            1, 1);
+    (hid, 'Skincare',                     'self_care', 5, 'recurring', 'each',   'daily',    '{}',    '{08:00,19:00}', 1, 1),
+    (hid, 'Drink water',                  'health',    1, 'recurring', 'each',   'daily',    '{}',    '{}',            8, 1),
+    (hid, 'Gym',                          'fitness',  20, 'recurring', 'each',   'per_week', '{}',    '{06:00}',       1, 3),
+    (hid, 'Bathroom clean',               'cleaning', 15, 'recurring', 'either', 'days',     '{1}',   '{}',            1, 1),
+    (hid, 'Room reset',                   'cleaning', 10, 'recurring', 'either', 'days',     '{2}',   '{}',            1, 1),
+    (hid, 'Laundry: wash and fold',       'laundry',  15, 'recurring', 'either', 'days',     '{3}',   '{}',            1, 1),
+    (hid, 'Living room and foyer reset',  'cleaning', 10, 'recurring', 'either', 'days',     '{4}',   '{}',            1, 1),
+    (hid, 'Water plants',                 'plants',    5, 'recurring', 'either', 'days',     '{4}',   '{}',            1, 1),
+    (hid, 'Kitchen reset',                'kitchen',  10, 'recurring', 'either', 'days',     '{5}',   '{}',            1, 1),
+    (hid, 'Second bedroom and bathroom',  'cleaning', 15, 'recurring', 'either', 'per_week', '{0,6}', '{}',            1, 1),
+    (hid, 'Groceries and meal planning',  'errands',  15, 'recurring', 'either', 'days',     '{0}',   '{}',            1, 1);
 end $$;
