@@ -82,12 +82,46 @@ export function debounce(fn, ms) {
   let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
 
-// Must match the task_category enum in supabase/schema.sql (colors live in css/theme.css).
-export const CATEGORIES = [
-  ['self_care', 'Self care'], ['health', 'Health'], ['fitness', 'Fitness'],
-  ['cleaning', 'Cleaning'], ['laundry', 'Laundry'], ['kitchen', 'Kitchen'],
-  ['plants', 'Plants'], ['errands', 'Errands'], ['other', 'Other'],
-];
-const CAT_LABEL = Object.fromEntries(CATEGORIES);
-export const catLabel = (c) => CAT_LABEL[c] || 'Other';
-export const catClass = (c) => `cat-${CAT_LABEL[c] ? c : 'other'}`;
+// ---------- Categories (rows from the categories table) ----------
+export const catClass = (id) => (id ? `cat-${String(id).replace(/[^a-zA-Z0-9-]/g, '')}` : 'cat-none');
+
+function hexToHsl(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '') ? hex.replace('#', '') : '8f8a80';
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  let h = 0, s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+  }
+  return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const hsl = (h, s, l) => `hsl(${h} ${s}% ${l}%)`;
+
+// From the one color a person picks, derive readable variants for both themes.
+//  calm: soft card fill, a dark chip color that white text reads on, a mid tone for rings
+//  neon: bright soft-neon accent and ink that read on the dark slate cards
+export function categoryVars(hex) {
+  const { h, s } = hexToHsl(hex);
+  const grey = s < 12;
+  return {
+    calm: { c: hsl(h, clamp(s, 0, 70), 72), strong: hsl(h, grey ? s : clamp(s, 30, 70), 30), fill: hsl(h, clamp(s, 0, 65), 88), ink: '#1c1b18' },
+    neon: { c: hsl(h, grey ? s : clamp(s, 85, 100), 72), strong: hsl(h, grey ? s : clamp(s, 85, 100), 72), fill: 'var(--card-slate)', ink: hsl(h, grey ? s : clamp(s, 90, 100), 82) },
+  };
+}
+export function categoryCss(categories) {
+  const decl = (v) => `--c:${v.c};--c-strong:${v.strong};--c-fill:${v.fill};--c-ink:${v.ink};`;
+  return categories.map((c) => {
+    const v = categoryVars(c.color), cls = catClass(c.id);
+    return `.${cls}{${decl(v.calm)}}[data-theme="neon"] .${cls}{${decl(v.neon)}}`;
+  }).join('\n');
+}
+export function catIcon(cat) {
+  if (!cat || !cat.icon) return '';
+  return cat.icon_type === 'material'
+    ? `<span class="mi" aria-hidden="true">${esc(cat.icon)}</span>`
+    : `<span class="emo" aria-hidden="true">${esc(cat.icon)}</span>`;
+}

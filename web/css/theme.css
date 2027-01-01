@@ -127,14 +127,9 @@
 }
 
 /* ---------- Categories ----------
-   One line per value of the task_category enum in supabase/schema.sql.
-   Change a category's look by pointing it at another color family. */
-.cat-self_care { --c: var(--pink); --c-strong: var(--pink-strong); --c-fill: var(--pink-fill); --c-ink: var(--pink-ink); }
-.cat-health    { --c: var(--coral); --c-strong: var(--coral-strong); --c-fill: var(--coral-fill); --c-ink: var(--coral-ink); }
-.cat-fitness   { --c: var(--lilac); --c-strong: var(--lilac-strong); --c-fill: var(--lilac-fill); --c-ink: var(--lilac-ink); }
-.cat-cleaning  { --c: var(--blue); --c-strong: var(--blue-strong); --c-fill: var(--blue-fill); --c-ink: var(--blue-ink); }
-.cat-laundry   { --c: var(--mint); --c-strong: var(--mint-strong); --c-fill: var(--mint-fill); --c-ink: var(--mint-ink); }
-.cat-kitchen   { --c: var(--butter); --c-strong: var(--butter-strong); --c-fill: var(--butter-fill); --c-ink: var(--butter-ink); }
-.cat-plants    { --c: var(--olive); --c-strong: var(--olive-strong); --c-fill: var(--olive-fill); --c-ink: var(--olive-ink); }
-.cat-errands   { --c: var(--peach); --c-strong: var(--peach-strong); --c-fill: var(--peach-fill); --c-ink: var(--peach-ink); }
-.cat-other     { --c: var(--stone); --c-strong: var(--stone-strong); --c-fill: var(--stone-fill); --c-ink: var(--stone-ink); }
+   Categories are made in the app, each with one color. The app turns that color
+   into light and dark variants and adds a .cat-<id> rule for each category
+   (see categoryVars in js/util.js). Anything without a category uses stone. */
+:where(.tcard, .lrow, .cat-pick label, .stat-row, .cat-none) {
+  --c: var(--stone); --c-strong: var(--stone-strong); --c-fill: var(--stone-fill); --c-ink: var(--stone-ink);
+}

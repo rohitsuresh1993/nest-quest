@@ -56,15 +56,32 @@ export function avatar(member, size = '') {
   return `<span class="avatar ${size}" title="${esc(member?.display_name)}">${esc(initials(member?.display_name))}</span>`;
 }
 
-// One score, three looks. 10 points = one star or heart. "bar" shows today's progress.
-export function score(style, points, frac) {
-  if (style === 'bar') {
-    return `<div class="bar" aria-label="${Math.round(frac * 100)}% of today done"><i style="width:${Math.round(frac * 100)}%"></i></div>`;
-  }
+// Filled / empty icons in each person's style: stars, hearts or flames.
+const GLYPH = {
+  stars: '<path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.33 1.05 6.12L12 16.87 6.5 19.75l1.05-6.12L3.1 9.3l6.15-.9z"/>',
+  hearts: '<path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.9 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.4 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/>',
+  flames: '<path d="M12 22c4.1 0 7-2.9 7-6.9 0-3.8-2.5-6-3.9-8.9-.9 1.8-1.9 2.8-3.3 3.4.2-2.8-.8-5.5-2.9-7.6.1 3.9-3.9 6.1-3.9 12.2 0 4.2 2.9 7.8 7 7.8z"/>',
+};
+export function glyph(style, on = true) {
+  const g = GLYPH[style] || GLYPH.stars;
+  return `<svg class="g ${on ? 'on' : 'off'}" viewBox="0 0 24 24" aria-hidden="true">${g}</svg>`;
+}
+// A row of N icons, the first `done` filled in.
+export function pips(done, due, style) {
+  let out = '';
+  for (let k = 0; k < due; k++) out += glyph(style, k < done);
+  return `<span class="pips" aria-label="${done} of ${due}">${out}</span>`;
+}
+
+// Points as icons (one per 10 points), plus a percentage bar for people who want one.
+export function score(style, points, frac, showPct) {
   const n = Math.floor(points / 10);
-  const glyph = style === 'hearts' ? '<span class="heart">♥</span>' : '<span class="star">★</span>';
   const shown = Math.min(n, 10);
+  let icons = '';
+  for (let k = 0; k < shown; k++) icons += glyph(style, true);
   const more = n > 10 ? `<span class="more">+${n - 10}</span>` : '';
-  const none = n === 0 ? '<span class="more">first one at 10 pts</span>' : '';
-  return `<div class="score" aria-label="${n} ${style}">${glyph.repeat(shown)}${more}${none}</div>`;
+  const none = n === 0 ? `${glyph(style, false)}<span class="more">at 10 pts</span>` : '';
+  const bar = showPct
+    ? `<div class="bar" aria-label="${Math.round(frac * 100)}% of today done"><i style="width:${Math.round(frac * 100)}%"></i></div>` : '';
+  return `<div class="score" aria-label="${n} ${esc(style)}">${icons}${more}${none}</div>${bar}`;
 }

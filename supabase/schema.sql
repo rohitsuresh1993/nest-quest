@@ -7,13 +7,8 @@
 
 -- ---------- Types -----------------------------------------------------
 
--- Task categories. Each one has its own color in web/css/theme.css.
--- To add one later:  alter type public.task_category add value 'pets';
--- (then add its color and label in the app).
-create type public.task_category as enum (
-  'self_care', 'health', 'fitness', 'cleaning', 'laundry',
-  'kitchen', 'plants', 'errands', 'other'
-);
+-- A category's icon is either an emoji or a Material Symbols icon name.
+create type public.icon_type as enum ('emoji', 'material');
 
 -- ---------- Tables ----------------------------------------------------
 
@@ -30,12 +25,28 @@ create table public.members (
   user_id        uuid primary key references auth.users(id) on delete cascade,
   household_id   uuid not null references public.households(id) on delete cascade,
   display_name   text not null check (length(display_name) between 1 and 40),
-  progress_style text not null default 'stars' check (progress_style in ('stars','hearts','bar')),
+  progress_style text not null default 'stars' check (progress_style in ('stars','hearts','flames')),
+  show_percent   boolean not null default true,
   theme          text not null default 'calm'  check (theme in ('calm','neon')),
   view_mode      text not null default 'cards' check (view_mode in ('cards','list')),
   created_at     timestamptz not null default now(),
   unique (user_id, household_id)
 );
+
+-- Categories belong to a household and are managed in the app (Settings > Categories).
+-- color is the one color the person picks; the app derives light and dark variants from it.
+create table public.categories (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households(id) on delete cascade,
+  name         text not null check (length(btrim(name)) between 1 and 24),
+  color        text not null default '#8f8a80' check (color ~ '^#[0-9a-fA-F]{6}$'),
+  icon_type    public.icon_type not null default 'emoji',
+  icon         text not null default '' check (length(icon) <= 40),
+  sort_order   int  not null default 0,
+  created_at   timestamptz not null default now(),
+  unique (id, household_id)
+);
+create unique index categories_name_per_household on public.categories (household_id, lower(btrim(name)));
 
 -- kind:   'recurring' (uses repeat) or 'one_off' (optional due_date)
 -- mode:   'each'   = every person on the task does it
@@ -49,7 +60,7 @@ create table public.tasks (
   household_id   uuid not null references public.households(id) on delete cascade,
   title          text not null check (length(title) between 1 and 80),
   notes          text check (length(notes) <= 500),
-  category       public.task_category not null default 'other',
+  category_id    uuid not null,
   points         int  not null default 10 check (points between 0 and 100),
   kind           text not null default 'recurring' check (kind in ('recurring','one_off')),
   mode           text not null default 'each' check (mode in ('each','either')),
@@ -64,6 +75,8 @@ create table public.tasks (
   created_by     uuid default auth.uid() references auth.users(id) on delete set null,
   created_at     timestamptz not null default now(),
   unique (id, household_id),
+  -- A category in use can't be deleted; delete_category() moves its tasks first.
+  foreign key (category_id, household_id) references public.categories(id, household_id) on delete restrict,
   check ((kind = 'one_off' and repeat is null) or (kind = 'recurring' and repeat is not null)),
   check (repeat is distinct from 'days' or cardinality(days_of_week) > 0)
 );
@@ -250,6 +263,46 @@ end $$;
 create trigger checkins_before_insert
 before insert on public.checkins
 for each row execute function public.checkins_before_insert();
+
+-- Every new household starts with nine categories; edit, add or remove them in the app.
+create or replace function public.households_after_insert() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  insert into public.categories (household_id, name, color, icon_type, icon, sort_order) values
+    (new.id, 'Self care', '#e07aa8', 'emoji', '🧴', 1),
+    (new.id, 'Health',    '#e0705f', 'emoji', '💧', 2),
+    (new.id, 'Fitness',   '#8f6fd6', 'emoji', '🏋️', 3),
+    (new.id, 'Cleaning',  '#6f8fe0', 'emoji', '🧽', 4),
+    (new.id, 'Laundry',   '#4cb597', 'emoji', '🧺', 5),
+    (new.id, 'Kitchen',   '#d9b42c', 'emoji', '🍳', 6),
+    (new.id, 'Plants',    '#8fa23f', 'emoji', '🪴', 7),
+    (new.id, 'Errands',   '#e0944a', 'emoji', '🛒', 8),
+    (new.id, 'Other',     '#8f8a80', 'emoji', '✨', 9);
+  return null;
+end $$;
+
+create trigger households_after_insert
+after insert on public.households
+for each row execute function public.households_after_insert();
+
+-- Delete a category, first moving any tasks in it (including removed ones) to another category.
+create or replace function public.delete_category(p_id uuid, p_move_to uuid default null) returns void
+language plpgsql security invoker set search_path = '' as $$
+declare hid uuid := public.my_household();
+begin
+  if hid is null then raise exception 'Not a member of a household'; end if;
+  if exists (select 1 from public.tasks where category_id = p_id) then
+    if p_move_to is null or p_move_to = p_id then
+      raise exception 'Pick another category for the tasks in this one';
+    end if;
+    if not exists (select 1 from public.categories where id = p_move_to and household_id = hid) then
+      raise exception 'That category doesn''t exist';
+    end if;
+    update public.tasks set category_id = p_move_to where category_id = p_id and household_id = hid;
+  end if;
+  delete from public.categories where id = p_id and household_id = hid;
+  if not found then raise exception 'Category not found'; end if;
+end $$;
 
 -- ---------- Derived data ------------------------------------------------
 
@@ -474,6 +527,7 @@ end $$;
 -- Every row is limited to the household of the signed-in person.
 
 alter table public.households     enable row level security;
+alter table public.categories     enable row level security;
 alter table public.members        enable row level security;
 alter table public.tasks          enable row level security;
 alter table public.task_assignees enable row level security;
@@ -484,6 +538,16 @@ create policy "households: read own" on public.households
   for select to authenticated using (id = public.my_household());
 create policy "households: update own" on public.households
   for update to authenticated using (id = public.my_household()) with check (id = public.my_household());
+
+create policy "categories: read household" on public.categories
+  for select to authenticated using (household_id = public.my_household());
+create policy "categories: add" on public.categories
+  for insert to authenticated with check (household_id = public.my_household());
+create policy "categories: edit" on public.categories
+  for update to authenticated
+  using (household_id = public.my_household()) with check (household_id = public.my_household());
+create policy "categories: delete" on public.categories
+  for delete to authenticated using (household_id = public.my_household());
 
 create policy "members: read household" on public.members
   for select to authenticated using (household_id = public.my_household());
@@ -539,9 +603,10 @@ revoke execute on all functions in schema public from anon, public;
 grant usage on schema public to authenticated;
 grant select, update (name, time_zone, weekly_target_pct, current_reward)
   on public.households to authenticated;
-grant select, update (display_name, progress_style, theme, view_mode)
+grant select, update (display_name, progress_style, show_percent, theme, view_mode)
   on public.members to authenticated;
 grant select, insert, update, delete on public.tasks to authenticated;
+grant select, insert, update (name, color, icon_type, icon, sort_order), delete on public.categories to authenticated;
 grant select, insert, delete on public.task_assignees to authenticated;
 grant select, insert, delete on public.checkins to authenticated;
 grant select, insert, update on public.rewards to authenticated;
@@ -550,5 +615,5 @@ grant execute on all functions in schema public to authenticated;
 
 -- ---------- Live sync ----------------------------------------------------
 alter publication supabase_realtime
-  add table public.households, public.members, public.tasks,
+  add table public.households, public.members, public.categories, public.tasks,
             public.task_assignees, public.checkins, public.rewards;

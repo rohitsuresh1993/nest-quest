@@ -1,12 +1,12 @@
 // Nest Quest: state, routing and actions.
 import * as api from './api.js';
-import { localDate, weekStart, debounce } from './util.js';
+import { localDate, weekStart, debounce, categoryCss, catIcon } from './util.js';
 import * as V from './views.js';
 
 const root = document.getElementById('app');
 const s = {
-  session: null, me: null, members: [], household: null, tasks: [], assignees: [],
-  occ: [], summary: [], week: null, streaks: [], weekPoints: [], checkins: [], rewards: [],
+  session: null, me: null, members: [], household: null, categories: [], catById: {}, tasks: [], assignees: [],
+  occ: [], histOcc: [], summary: [], week: null, streaks: [], weekPoints: [], checkins: [], rewards: [],
   today: null, ws: null, route: 'today', param: null, loaded: false,
   auth: { stage: 'email', email: '', error: '', busy: false },
   pop: null, dirty: false, busy: false,
@@ -20,6 +20,13 @@ function applyTheme(theme) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'neon' ? '#0c0e13' : '#f8f4ea');
 }
 applyTheme(localStorage.getItem('nq-theme'));
+
+// Each category's colors for both themes, made from the one color picked for it.
+function applyCategoryStyles(categories) {
+  let el = document.getElementById('cat-styles');
+  if (!el) { el = document.createElement('style'); el.id = 'cat-styles'; document.head.appendChild(el); }
+  el.textContent = categoryCss(categories);
+}
 
 // ---------- Toast ----------
 let toastTimer;
@@ -36,8 +43,8 @@ function toast(msg, error = false) {
 
 // ---------- Routing ----------
 function parseRoute() {
-  const [, r = 'today', p = null] = (location.hash || '#/today').split('/');
-  s.route = ['today', 'tasks', 'week', 'settings', 'task'].includes(r) ? r : 'today';
+  const [, r = 'week', p = null] = (location.hash || '#/week').split('/');
+  s.route = ['today', 'tasks', 'week', 'settings', 'task', 'categories', 'category'].includes(r) ? r : 'week';
   s.param = p;
   s.dirty = false;
 }
@@ -53,7 +60,7 @@ function render() {
   if (!s.loaded) { root.innerHTML = '<div class="center"><div class="brand-mark" aria-label="Loading"></div></div>'; return; }
   if (!s.me) {
     root.innerHTML = V.messageView("You're signed in",
-      'This account isn’t part of a household yet. Run <code>supabase/setup.sql</code> with this email, then reload.',
+      'This account isn’t part of a household yet. Add this email in <code>supabase/nest-quest-setup.sql</code> and run it, then reload.',
       '<button class="btn secondary" data-act="sign-out" style="margin-top:16px">Sign out</button>');
     return;
   }
@@ -62,17 +69,28 @@ function render() {
     case 'tasks': content = V.tasksView(s); break;
     case 'week': content = V.weekView(s); break;
     case 'settings': content = V.settingsView(s); break;
+    case 'categories': content = V.categoriesView(s); break;
+    case 'category': {
+      const cat = s.param && s.param !== 'new' ? s.categories.find((c) => c.id === s.param) : null;
+      content = s.param && s.param !== 'new' && !cat
+        ? '<div class="panel empty">That category was removed. <a href="#/categories">Back</a></div>'
+        : V.categoryEditorView(s, cat);
+      break;
+    }
     case 'task': {
       const task = s.param && s.param !== 'new' ? s.tasks.find((t) => t.id === s.param) : null;
       if (s.param && s.param !== 'new' && !task) { content = '<div class="panel empty">That task was removed. <a href="#/tasks">Back to tasks</a></div>'; break; }
       content = V.editorView(s, task);
       break;
     }
-    default: content = V.todayView(s);
+    case 'today': content = V.todayView(s); break;
+    default: content = V.weekView(s);
   }
-  root.innerHTML = V.shell(s.route === 'task' ? 'tasks' : s.route, content);
-  const form = root.querySelector('form[data-form="task"]');
+  const navRoute = { task: 'tasks', categories: 'tasks', category: 'tasks' }[s.route] || s.route;
+  root.innerHTML = V.shell(navRoute, content);
+  const form = root.querySelector('form[data-form="task"], form[data-form="category"]');
   if (form) syncEditor(form);
+  if (root.querySelector('form[data-form="category"]')) updateCatPreview();
   s.pop = null;
 }
 
@@ -81,6 +99,8 @@ async function load() {
   const core = await api.loadCore();
   Object.assign(s, core);
   s.me = core.members.find((m) => m.user_id === s.session.user.id) || null;
+  s.catById = Object.fromEntries(core.categories.map((c) => [c.id, c]));
+  applyCategoryStyles(core.categories);
   if (!s.me || !s.household) { s.loaded = true; return; }
   applyTheme(s.me.theme);
   s.today = localDate(s.household.time_zone);
@@ -161,6 +181,39 @@ root.addEventListener('click', (ev) => {
     const times = el.closest('.times');
     if (times.querySelectorAll('input[name="time"]').length > 1) el.closest('.inline').remove();
     s.dirty = true;
+  } else if (act === 'cat-move') {
+    const ids = s.categories.map((c) => c.id);
+    const from = ids.indexOf(el.dataset.id), to = from + Number(el.dataset.dir);
+    if (to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    run(() => api.reorderCategories(ids));
+  } else if (act === 'pick-color') {
+    const form = el.closest('form');
+    form.elements.color.value = el.dataset.color;
+    s.dirty = true; updateCatPreview();
+  } else if (act === 'pick-emoji') {
+    const form = el.closest('form');
+    form.elements.emoji.value = el.dataset.v;
+    s.dirty = true; updateCatPreview();
+  } else if (act === 'pick-material' || act === 'use-material') {
+    const form = el.closest('form');
+    const v = act === 'use-material'
+      ? String(form.elements.mcustom.value || '').trim().toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '')
+      : el.dataset.v;
+    if (!v) return;
+    form.elements.material.value = v;
+    form.querySelectorAll('.icon-pick[data-act="pick-material"]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+    s.dirty = true; updateCatPreview();
+  } else if (act === 'delete-category') {
+    const form = el.closest('form');
+    const cat = s.categories.find((c) => c.id === form.dataset.id);
+    if (!cat) return;
+    const moveTo = form.elements.move_to?.value || null;
+    const target = moveTo && s.categories.find((c) => c.id === moveTo);
+    if (confirm(`Remove "${cat.name}"?${target ? ` Its tasks move to ${target.name}.` : ''}`)) {
+      s.dirty = false;
+      run(async () => { await api.deleteCategory(cat.id, moveTo); location.hash = '#/categories'; }, 'Category removed');
+    }
   } else if (act === 'remove-task') {
     const form = el.closest('form');
     const t = s.tasks.find((x) => x.id === form.dataset.id);
@@ -171,12 +224,38 @@ root.addEventListener('click', (ev) => {
   }
 });
 
+function categoryFromForm(form) {
+  const type = form.querySelector('[name="icon_type"]:checked')?.value || 'emoji';
+  return {
+    name: String(form.elements.name.value || '').trim(),
+    color: form.elements.color.value || '#8f8a80',
+    icon_type: type,
+    icon: type === 'material' ? form.elements.material.value : String(form.elements.emoji.value || '').trim(),
+  };
+}
+function updateCatPreview() {
+  const form = root.querySelector('form[data-form="category"]');
+  const box = document.getElementById('cat-preview');
+  if (!form || !box) return;
+  const c = categoryFromForm(form);
+  box.innerHTML = V.categoryPreview(c.name, c.color, catIcon(c));
+}
+
 root.addEventListener('input', (ev) => {
-  if (ev.target.closest('form[data-form="task"], form[data-form="me"], form[data-form="household"], form[data-form="reward"]')) s.dirty = true;
+  const cform = ev.target.closest('form[data-form="category"]');
+  if (cform) {
+    if (ev.target.name === 'msearch') {
+      const q = ev.target.value.trim().toLowerCase().replace(/\s+/g, '_');
+      cform.querySelectorAll('#mgrid .icon-pick').forEach((b) => b.classList.toggle('hidden', !!q && !b.dataset.v.includes(q)));
+    }
+    updateCatPreview();
+  }
+  if (ev.target.closest('form[data-form="task"], form[data-form="me"], form[data-form="household"], form[data-form="reward"], form[data-form="category"]')) s.dirty = true;
 });
 root.addEventListener('change', (ev) => {
-  const form = ev.target.closest('form[data-form="task"]');
+  const form = ev.target.closest('form[data-form="task"], form[data-form="category"]');
   if (form) syncEditor(form);
+  if (ev.target.closest('form[data-form="category"]')) updateCatPreview();
   if (ev.target.name === 'theme' && ev.target.closest('form[data-form="me"]')) applyTheme(ev.target.value);
 });
 
@@ -229,9 +308,20 @@ root.addEventListener('submit', async (ev) => {
     const fields = {
       display_name: String(fd.get('display_name') || '').trim() || s.me.display_name,
       theme: fd.get('theme'), view_mode: fd.get('view_mode'), progress_style: fd.get('progress_style'),
+      show_percent: fd.get('show_percent') === 'on',
     };
     s.dirty = false;
     run(() => api.updateMe(s.me.user_id, fields), 'Saved');
+  } else if (kind === 'category') {
+    const cat = categoryFromForm(form);
+    if (!cat.name) { toast('Give the category a name', true); return; }
+    if (!cat.icon) { toast(cat.icon_type === 'material' ? 'Pick an icon' : 'Add an emoji', true); return; }
+    const id = form.dataset.id || null;
+    const existing = id && s.categories.find((c) => c.id === id);
+    cat.id = id;
+    cat.sort_order = existing ? existing.sort_order : Math.max(0, ...s.categories.map((c) => c.sort_order)) + 1;
+    s.dirty = false;
+    run(async () => { await api.saveCategory(cat, s.household.id); location.hash = '#/categories'; }, id ? 'Saved' : 'Category added');
   } else if (kind === 'household') {
     const fields = { name: String(fd.get('name') || '').trim() || s.household.name, time_zone: fd.get('time_zone') };
     s.dirty = false;

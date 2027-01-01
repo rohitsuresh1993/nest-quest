@@ -1,11 +1,11 @@
 // Offline shell for the installed app. App files are fetched fresh when online
 // (so a new deploy shows up right away) and served from cache when offline.
 // Supabase requests are never cached.
-const CACHE = 'nest-quest-v1';
+const CACHE = 'nest-quest-v2';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/theme.css', './css/app.css',
-  './js/app.js', './js/api.js', './js/board.js', './js/components.js', './js/config.js', './js/util.js', './js/views.js',
+  './js/app.js', './js/api.js', './js/board.js', './js/components.js', './js/config.js', './js/icons.js', './js/util.js', './js/views.js',
   './vendor/supabase.js', './icons/icon.svg', './icons/icon-192.png', './icons/apple-touch-icon.png',
 ];
 
